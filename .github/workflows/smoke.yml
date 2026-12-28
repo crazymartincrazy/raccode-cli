@@ -1,0 +1,183 @@
+name: Smoke test release
+
+# Runs the published (or freshly uploaded) Raccode CLI on every supported OS.
+# The binaries are built from the private source repository; this workflow only
+# downloads release archives, checks their SHA-256 and runs them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to test
+        required: true
+        default: v0.1.1
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86_64
+            os: ubuntu-24.04
+            asset: raccode-cli-linux-x86_64.tar.gz
+            installer: sh
+          - name: Linux aarch64
+            os: ubuntu-24.04-arm
+            asset: raccode-cli-linux-aarch64.tar.gz
+            installer: sh
+          - name: macOS Apple Silicon
+            os: macos-15
+            asset: raccode-cli-macos-aarch64.tar.gz
+            installer: sh
+          - name: macOS Intel
+            os: macos-15-intel
+            asset: raccode-cli-macos-x86_64.tar.gz
+            installer: sh
+          - name: Windows x86_64
+            os: windows-2022
+            asset: raccode-cli-windows-x86_64.zip
+            installer: ps1
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          mkdir -p dist
+          curl --fail --silent --show-error --location --retry 3 -o "dist/${{ matrix.asset }}" "$base/${{ matrix.asset }}"
+          curl --fail --silent --show-error --location --retry 3 -o dist/SHA256SUMS.txt "$base/SHA256SUMS.txt"
+          cd dist
+          if command -v sha256sum >/dev/null 2>&1; then
+            grep " ${{ matrix.asset }}$" SHA256SUMS.txt | sha256sum --check --strict
+          else
+            expected=$(awk -v a="${{ matrix.asset }}" '$2 == a { print $1 }' SHA256SUMS.txt)
+            actual=$(shasum -a 256 "${{ matrix.asset }}" | awk '{ print $1 }')
+            test -n "$expected" && test "$expected" = "$actual"
+          fi
+          echo "checksum ok: ${{ matrix.asset }}"
+
+      - name: Prepare sample project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sample/app sample/supabase/migrations
+          printf 'DEBUG = True\nALLOWED_HOSTS = ["*"]\n' > sample/app/settings.py
+          printf 'def run(cursor, user_id):\n    cursor.execute(f"SELECT * FROM users WHERE id = {user_id}")\n' > sample/app/views.py
+          printf 'CREATE TABLE public.plans (id uuid primary key);\nCREATE TABLE public.invoices (id uuid primary key);\n' > sample/supabase/migrations/001_init.sql
+          git init -q sample
+          git -C sample add -A
+          git -C sample -c user.email=smoke@raccode.dev -c user.name=smoke commit -qm sample
+
+      - name: Install with install.sh and run checks
+        if: matrix.installer == 'sh'
+        shell: bash
+        env:
+          RACCODE_DOWNLOAD_BASE: ""
+        run: |
+          set -euo pipefail
+          uname -a
+          export RACCODE_DOWNLOAD_BASE="file://$PWD/dist"
+          export RACCODE_INSTALL_DIR="$PWD/installed"
+          sh ./install.sh
+          bin="$RACCODE_INSTALL_DIR/raccode-cli"
+          "$bin" --version
+          set +e
+          "$bin" check sample
+          code=$?
+          set -e
+          echo "check exit code: $code"
+          test "$code" -eq 1
+          "$bin" check sample --format json --fail-on none > report.json
+          python3 - <<'PY'
+          import json
+          report = json.load(open("report.json"))
+          rules = sorted(f["rule_id"] for f in report["findings"])
+          print(report["summary"])
+          print(rules)
+          assert report["summary"]["files_scanned"] == 3, report["summary"]
+          assert report["summary"]["total_findings"] == 5, rules
+          for rule in ("py/sqli-execute", "py/django-debug-true", "sql/table-missing-rls"):
+              assert rule in rules, rules
+          PY
+          "$bin" check sample --history --fail-on none > history.txt
+          cat history.txt
+          if grep -q "Git history was not checked" history.txt; then
+            echo "::error::Git history check did not run"
+            exit 1
+          fi
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"raccode_scan_repo","arguments":{"path":"sample"}}}' \
+            | "$bin" mcp > mcp.jsonl
+          cat mcp.jsonl
+          python3 - <<'PY'
+          import json
+          lines = [json.loads(l) for l in open("mcp.jsonl") if l.strip()]
+          by_id = {m.get("id"): m for m in lines}
+          assert by_id[1]["result"]["serverInfo"]["name"] == "raccode", by_id[1]
+          names = [t["name"] for t in by_id[2]["result"]["tools"]]
+          assert "raccode_scan_repo" in names, names
+          text = by_id[3]["result"]["content"][0]["text"]
+          assert "py/sqli-execute" in text, text[:500]
+          print("MCP handshake, tools/list and tools/call ok")
+          PY
+
+      - name: Install with install.ps1 and run checks
+        if: matrix.installer == 'ps1'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dist = (Resolve-Path dist).Path -replace [regex]::Escape('\'), '/'
+          $env:RACCODE_DOWNLOAD_BASE = "file:///$dist"
+          $env:RACCODE_INSTALL_DIR = Join-Path $PWD 'installed'
+          & ./install.ps1
+          $bin = Join-Path $env:RACCODE_INSTALL_DIR 'raccode-cli.exe'
+          & $bin --version
+          if ($LASTEXITCODE -ne 0) { throw '--version failed' }
+          & $bin check sample
+          $code = $LASTEXITCODE
+          Write-Host "check exit code: $code"
+          if ($code -ne 1) { throw "expected exit code 1 from check, got $code" }
+          & $bin check sample --format json --fail-on none > report.json
+          $report = Get-Content report.json -Raw | ConvertFrom-Json
+          $rules = @($report.findings | ForEach-Object { $_.rule_id })
+          Write-Host ($report.summary | ConvertTo-Json -Compress)
+          Write-Host ($rules -join ', ')
+          if ($report.summary.files_scanned -ne 3) { throw 'unexpected files_scanned' }
+          if ($report.summary.total_findings -ne 5) { throw 'unexpected total_findings' }
+          foreach ($rule in 'py/sqli-execute', 'py/django-debug-true', 'sql/table-missing-rls') {
+            if ($rules -notcontains $rule) { throw "missing $rule" }
+          }
+          & $bin check sample --history --fail-on none > history.txt
+          Get-Content history.txt
+          if ((Get-Content history.txt -Raw) -match 'Git history was not checked') { throw 'Git history check did not run' }
+          $messages = @(
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}',
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}',
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}',
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"raccode_scan_repo","arguments":{"path":"sample"}}}'
+          )
+          $messages | & $bin mcp > mcp.jsonl
+          Get-Content mcp.jsonl
+          $replies = @{}
+          foreach ($line in Get-Content mcp.jsonl) {
+            if ($line.Trim()) { $m = $line | ConvertFrom-Json; $replies["$($m.id)"] = $m }
+          }
+          if ($replies['1'].result.serverInfo.name -ne 'raccode') { throw 'MCP initialize failed' }
+          if (@($replies['2'].result.tools | ForEach-Object { $_.name }) -notcontains 'raccode_scan_repo') { throw 'MCP tools/list failed' }
+          if ($replies['3'].result.content[0].text -notmatch 'py/sqli-execute') { throw 'MCP scan failed' }
+          Write-Host 'MCP handshake, tools/list and tools/call ok'
