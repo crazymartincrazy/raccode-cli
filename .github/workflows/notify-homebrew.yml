@@ -1,0 +1,27 @@
+name: Notify Homebrew tap
+
+# Optional immediate update. Without HOMEBREW_TAP_TOKEN the tap still updates
+# itself every hour: https://github.com/crazymartincrazy/homebrew-raccode
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.event.release.prerelease == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Notify the tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "HOMEBREW_TAP_TOKEN is not set. The Homebrew tap will pick up this release in its hourly check."
+            exit 0
+          fi
+          GH_TOKEN="$TAP_TOKEN" gh api repos/crazymartincrazy/homebrew-raccode/dispatches -f event_type=raccode-release

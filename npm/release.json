@@ -1,0 +1,25 @@
+{
+  "version": "0.1.1",
+  "assets": {
+    "raccode-cli-linux-aarch64.tar.gz": {
+      "sha256": "6b2a772fa50bd22076a5971d2467c9b73745a916495cdd83f385a224e367902f",
+      "binarySha256": "1c58db3df27c535b385393b175152025e568e8635f158f0da918bd3b35f92a3a"
+    },
+    "raccode-cli-linux-x86_64.tar.gz": {
+      "sha256": "944f5182e81b7d435c16c04d26a5cdeda6085b87b8cf5dd2c40ae36c80200210",
+      "binarySha256": "c456aaee01dc366db7f16a5e1c07f21f64059bdd67241ee5dbe4f3956c68a6aa"
+    },
+    "raccode-cli-macos-aarch64.tar.gz": {
+      "sha256": "aeeebc2f765c7d29d3c7c50f487c3f473ad4e13f887e66fe205692c674e63533",
+      "binarySha256": "21b835b57c216a6cd20a3cb7458be392b21f0ed7d21ea952dcf036f4882d09bb"
+    },
+    "raccode-cli-macos-x86_64.tar.gz": {
+      "sha256": "393bbb4038ff9c7f633acb9dd08951d6ab593593b1cb4931c668981f7fcbd8b2",
+      "binarySha256": "274dd91e5a9e484a6568453f48be0c8fe54899674785c7e65499e47ed2b30aa0"
+    },
+    "raccode-cli-windows-x86_64.zip": {
+      "sha256": "b885650fdb5e7390c03cd5311bffb16902689c38f0d1d869adc74f05641989b8",
+      "binarySha256": "46957356f536f354dc7f97edf5468d48336b35f3b47a96fee0f1e06c12768bba"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+Raccode CLI — Proprietary Binary Distribution License
+© 2026 Raccode. All rights reserved.
+
+Raccode CLI, including its command-line interface and MCP server, is proprietary
+software. This repository distributes compiled binaries, documentation, and
+installation and integration scripts.
+
+Permission is granted, free of charge, to download and use the Raccode CLI
+binaries for personal and commercial purposes, including local security checks,
+use with MCP clients, and continuous integration.
+
+You may download and run the installation script and use the GitHub Action
+provided in this repository to install and run Raccode CLI.
+
+Except as permitted by applicable law, you may not modify, reverse engineer,
+decompile, or disassemble the Raccode CLI binaries, or sell, sublicense, or
+redistribute them without prior written permission from Raccode.
+
+No rights to Raccode's source code or trademarks are granted by this notice.
+Cloud features offered at https://raccode.dev are subject to their own terms.
+
+Third-party components included in the binaries remain subject to their
+respective licenses.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, RACCODE SHALL NOT BE
+LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF THE
+SOFTWARE.
+
+https://raccode.dev
