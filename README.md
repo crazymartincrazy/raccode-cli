@@ -31,6 +31,7 @@ This repository holds the compiled binaries, the installers and the GitHub Actio
 - [Quick start](#quick-start)
 - [Install](#install)
   - [Homebrew](#homebrew)
+  - [npx](#npx)
   - [macOS, Linux and WSL](#macos-linux-and-wsl)
   - [Windows](#windows)
   - [Manual download](#manual-download)
@@ -99,7 +100,6 @@ brew install crazymartincrazy/raccode/raccode
 
 This installs the same program as both `raccode` and `raccode-cli`. Update it with `brew update && brew upgrade crazymartincrazy/raccode/raccode`.
 
-<!-- npx: enable after publishing the npm package.
 ### npx
 
 With Node.js 18 or later, on macOS, Linux and Windows:
@@ -109,7 +109,6 @@ npx raccode check .
 ```
 
 See [npm](npm/README.md) for details.
--->
 
 ### macOS, Linux and WSL
 
@@ -392,9 +391,17 @@ The CLI and MCP server do static analysis. [raccode.dev](https://raccode.dev) go
 
 ## Privacy
 
-`raccode-cli check` and `raccode-cli mcp` read files on your computer. They do not send your code or reports anywhere and do not need an account. The installers download the release archive and its checksums from GitHub.
+`raccode-cli check` and `raccode-cli mcp` read files on your computer. They do not send your code or reports anywhere and do not need an account. The installers download the release archive and its checksums from GitHub. The npm wrapper downloads the release archive from GitHub on its first run and verifies it against checksums included in the npm package.
 
 ## Uninstall
+
+npm:
+
+```sh
+npm uninstall -g raccode
+```
+
+Delete the npm cache directory listed in the [npm package documentation](npm/README.md#cache-and-updates) to remove its downloaded binary.
 
 Homebrew:
 
