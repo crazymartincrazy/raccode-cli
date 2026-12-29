@@ -29,14 +29,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux x86_64
-            os: ubuntu-24.04
-            asset: raccode-cli-linux-x86_64.tar.gz
-            installer: sh
-          - name: Linux aarch64
-            os: ubuntu-24.04-arm
-            asset: raccode-cli-linux-aarch64.tar.gz
-            installer: sh
           - name: macOS Apple Silicon (macos-15)
             os: macos-15
             asset: raccode-cli-macos-aarch64.tar.gz
@@ -53,16 +45,11 @@ jobs:
             os: macos-15-intel
             asset: raccode-cli-macos-x86_64.tar.gz
             installer: sh
-          - name: Windows x86_64
-            os: windows-2022
-            asset: raccode-cli-windows-x86_64.zip
-            installer: ps1
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.macos_only || startsWith(matrix.os, 'macos-') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
       TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
-    steps:
+    steps: &smoke_steps
       - uses: actions/checkout@v4
 
       - name: Download release archive
@@ -199,3 +186,28 @@ jobs:
           if (@($replies['2'].result.tools | ForEach-Object { $_.name }) -notcontains 'raccode_scan_repo') { throw 'MCP tools/list failed' }
           if ($replies['3'].result.content[0].text -notmatch 'py/sqli-execute') { throw 'MCP scan failed' }
           Write-Host 'MCP handshake, tools/list and tools/call ok'
+
+  smoke_other:
+    name: ${{ matrix.name }}
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.macos_only }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86_64
+            os: ubuntu-24.04
+            asset: raccode-cli-linux-x86_64.tar.gz
+            installer: sh
+          - name: Linux aarch64
+            os: ubuntu-24.04-arm
+            asset: raccode-cli-linux-aarch64.tar.gz
+            installer: sh
+          - name: Windows x86_64
+            os: windows-2022
+            asset: raccode-cli-windows-x86_64.zip
+            installer: ps1
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
+    steps: *smoke_steps
