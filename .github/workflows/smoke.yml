@@ -33,11 +33,11 @@ jobs:
             asset: raccode-cli-linux-aarch64.tar.gz
             installer: sh
           - name: macOS Apple Silicon
-            os: macos-14
+            os: macos-15
             asset: raccode-cli-macos-aarch64.tar.gz
             installer: sh
           - name: macOS Intel
-            os: macos-13
+            os: macos-15-intel
             asset: raccode-cli-macos-x86_64.tar.gz
             installer: sh
           - name: Windows x86_64
@@ -45,6 +45,7 @@ jobs:
             asset: raccode-cli-windows-x86_64.zip
             installer: ps1
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     env:
       TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
     steps:
