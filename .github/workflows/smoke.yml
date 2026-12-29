@@ -33,7 +33,7 @@ jobs:
             asset: raccode-cli-linux-aarch64.tar.gz
             installer: sh
           - name: macOS Apple Silicon
-            os: macos-15
+            os: macos-latest
             asset: raccode-cli-macos-aarch64.tar.gz
             installer: sh
           - name: macOS Intel
@@ -60,13 +60,16 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 -o "dist/${{ matrix.asset }}" "$base/${{ matrix.asset }}"
           curl --fail --silent --show-error --location --retry 3 -o dist/SHA256SUMS.txt "$base/SHA256SUMS.txt"
           cd dist
-          if command -v sha256sum >/dev/null 2>&1; then
-            grep " ${{ matrix.asset }}$" SHA256SUMS.txt | sha256sum --check --strict
-          else
-            expected=$(awk -v a="${{ matrix.asset }}" '$2 == a { print $1 }' SHA256SUMS.txt)
+          expected=$(awk -v a="${{ matrix.asset }}" '$2 == a { print $1 }' SHA256SUMS.txt)
+          if command -v shasum >/dev/null 2>&1; then
             actual=$(shasum -a 256 "${{ matrix.asset }}" | awk '{ print $1 }')
-            test -n "$expected" && test "$expected" = "$actual"
+          elif sha256sum --help 2>&1 | grep -q -- '--check'; then
+            echo "$expected  ${{ matrix.asset }}" | sha256sum --check --strict
+            actual="$expected"
+          else
+            actual=$(sha256sum "${{ matrix.asset }}" | awk '{ print $1 }')
           fi
+          test -n "$expected" && test "$expected" = "$actual"
           echo "checksum ok: ${{ matrix.asset }}"
 
       - name: Prepare sample project
