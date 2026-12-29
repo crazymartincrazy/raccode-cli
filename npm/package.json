@@ -1,0 +1,53 @@
+{
+  "name": "raccode",
+  "version": "0.1.1",
+  "description": "Local security checks and MCP server for Next.js, Supabase and Python apps",
+  "bin": {
+    "raccode": "bin/raccode.cjs",
+    "raccode-cli": "bin/raccode.cjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "release.json",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/raccode.test.cjs",
+    "update": "node scripts/update-release.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "homepage": "https://raccode.dev",
+  "bugs": {
+    "url": "https://github.com/crazymartincrazy/raccode-cli/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crazymartincrazy/raccode-cli.git",
+    "directory": "npm"
+  },
+  "keywords": [
+    "raccode",
+    "security",
+    "supabase",
+    "nextjs",
+    "mcp",
+    "cli"
+  ],
+  "license": "SEE LICENSE IN LICENSE",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

@@ -30,6 +30,7 @@ This repository holds the compiled binaries, the installers and the GitHub Actio
 
 - [Quick start](#quick-start)
 - [Install](#install)
+  - [Homebrew](#homebrew)
   - [macOS, Linux and WSL](#macos-linux-and-wsl)
   - [Windows](#windows)
   - [Manual download](#manual-download)
@@ -55,7 +56,14 @@ This repository holds the compiled binaries, the installers and the GitHub Actio
 
 ## Quick start
 
-macOS, Linux or WSL:
+macOS or Linux with Homebrew:
+
+```sh
+brew install crazymartincrazy/raccode/raccode
+raccode-cli check .
+```
+
+macOS, Linux or WSL without Homebrew:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/crazymartincrazy/raccode-cli/main/install.sh | sh
@@ -80,6 +88,28 @@ raccode-cli check .
 | Windows x86_64 | `raccode-cli-windows-x86_64.zip` |
 
 The Linux builds are statically linked, so they run on glibc distributions and on Alpine. The macOS builds target macOS 13 or newer.
+
+### Homebrew
+
+On macOS and Linux with [Homebrew](https://brew.sh):
+
+```sh
+brew install crazymartincrazy/raccode/raccode
+```
+
+This installs the same program as both `raccode` and `raccode-cli`. Update it with `brew update && brew upgrade crazymartincrazy/raccode/raccode`.
+
+<!-- npx: enable after publishing the npm package.
+### npx
+
+With Node.js 18 or later, on macOS, Linux and Windows:
+
+```sh
+npx raccode check .
+```
+
+See [npm](npm/README.md) for details.
+-->
 
 ### macOS, Linux and WSL
 
@@ -338,7 +368,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: crazymartincrazy/raccode-cli@v0.1.0
+      - uses: crazymartincrazy/raccode-cli@v0.1.1
         with:
           path: .
           fail-on: high
@@ -366,7 +396,13 @@ The CLI and MCP server do static analysis. [raccode.dev](https://raccode.dev) go
 
 ## Uninstall
 
-macOS, Linux and WSL:
+Homebrew:
+
+```sh
+brew uninstall raccode
+```
+
+macOS, Linux and WSL (curl installation):
 
 ```sh
 rm "$(command -v raccode-cli)"
